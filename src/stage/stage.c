@@ -3338,7 +3338,7 @@ void stage_place_player(struct task_work *work)
                 break;
             }
             for (;;) {
-#ifdef GCC
+#ifdef NONMATCHING
 
                 if (start->stage == stage_current &&
                 start->act == act_current) {

@@ -172,7 +172,7 @@ int game_mode_step(void)
     case GAME_MODE_BOOT:
         boot_new_game();
         boot_init();
-#ifdef GCC
+#ifdef NONMATCHING
         game_mode = GAME_MODE_TITLE;  //for debugging
         boot_finish();
         title_setup();
@@ -184,7 +184,7 @@ int game_mode_step(void)
     case GAME_MODE_LOGO:
         result = logo_step();
         if (result == LOGO_ADVERTISE) {
-#ifdef GCC
+#ifdef NONMATCHING
             menu_begin();
             game_mode = GAME_MODE_TITLE;
 #else
