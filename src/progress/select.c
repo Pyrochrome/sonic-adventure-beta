@@ -259,7 +259,15 @@ static void select_step(struct task *task)
     case SELECT_PICK:
         if (PAD_BUTTONS(pad_press_live[0], pad_choose_buttons)) {
             work->mode = SELECT_FADE_OUT;
+#ifdef NONMATCHING
+            if (pad_held_live[0] & PDD_DGT_ST) {
+                set_character(CHARACTER_TIKAL);
+            } else {
+                set_character(select_characters[work->submode]);
+            }
+#else
             set_character(select_characters[work->submode]);
+#endif
             stage_set_stage_act(select_stage, select_act);
             fade_out_start();
         } else if (pad_press_live[0] & PDD_DGT_TX) {

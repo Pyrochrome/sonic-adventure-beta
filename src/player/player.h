@@ -23,7 +23,12 @@ struct task_work;
 #define CHARACTER_AMY 5
 #define CHARACTER_E102 6
 #define CHARACTER_BIG 7
+#ifdef NONMATCHING
+#define CHARACTER_NEW 8
+#define CHARACTER_COUNT 9
+#else
 #define CHARACTER_COUNT 8
+#endif
 
 /* the work ids of a player's task and of the tasks it meets */
 #define PLAYER_ID 1 /* a player's, unless its task was made with another */

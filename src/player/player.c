@@ -145,6 +145,12 @@ static struct character_constants character_constants[CHARACTER_COUNT] = {
      0.08F, 0.031F, -0.08F, -0.18F, -0.17F,
      -0.028F, {-0.04F, -0.01F, -0.4F}, -0.1F, -0.6F, -0.2F, 0.3F,
      9.5F, 17.0F, 0.135F, 15.0F, 8.0F},
+    /*New Character*/
+    {60, 2.0F, 16.0F, 16.0F, 3.0F, 1.0F, 1.66F, 3.0F, 0.23F,
+     0.46F, 1.39F, 2.3F, 3.7F, 5.09F, 0.076F,
+     0.06F, 0.031F, -0.06F, -0.18F, -0.17F,
+     -0.028F, {-0.008F, -0.01F, -0.4F}, -0.1F, -0.6F, -0.3375F, 0.3F,
+     4.0F, 10.0F, 0.08F, 7.0F, 5.0F},
 };
 /* clang-format on */
 
