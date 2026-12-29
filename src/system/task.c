@@ -1,6 +1,9 @@
 /* tasks: the game's objects, and the heap their records come from */
 #include <ninja.h>
 #include <sg_xpt.h>
+#ifdef NONMATCHING
+#include <stdint.h>
+#endif
 
 #include "collision/collision.h"
 #include "event/event.h"
@@ -214,7 +217,13 @@ struct task *task_alloc(int level, void (*step)(struct task *task))
     return task;
 }
 
+#ifdef NONMATCHING
+/* A destructor can remove the next task and reuse its slot on another
+ * level. Continue the level walk from the link that survives cleanup. */
+static struct task *task_destroy_next(struct task *task)
+#else
 void task_destroy(struct task *task)
+#endif
 {
     struct task *next;
     struct task *prev;
@@ -233,6 +242,11 @@ void task_destroy(struct task *task)
     prev = task->prev;
     if (task->child != NULL) {
         task_destroy_children(task);
+#ifdef NONMATCHING
+        /* A child's destructor can also change the parent's links. */
+        next = task->next;
+        prev = task->prev;
+#endif
     }
     if (next != NULL && prev != NULL) {
         next->prev = prev;
@@ -282,6 +296,9 @@ void task_destroy(struct task *task)
         task->placement->flags &= ~PLACEMENT_LIVE;
         task->placement = NULL;
     }
+#ifdef NONMATCHING
+    struct task *sibling = next;
+#endif
     next = task_free_list;
     if (task_free_list == NULL) {
         task_free_list = task;
@@ -295,12 +312,75 @@ void task_destroy(struct task *task)
     }
     task->child = NULL;
     task->parent = NULL;
+#ifdef NONMATCHING
+    return sibling;
+#endif
 }
+
+#ifdef NONMATCHING
+void task_destroy(struct task *task)
+{
+    task_destroy_next(task);
+}
+#endif
 
 void task_kill(struct task *task)
 {
     task->step = task_destroy;
 }
+
+#ifdef NONMATCHING
+static Bool code_in_range(void (*code)(struct task *task), const Uint8 *start,
+                          const Uint8 *end)
+{
+    return (uintptr_t)code >= (uintptr_t)start &&
+           (uintptr_t)code < (uintptr_t)end;
+}
+
+static struct task *task_in_range(struct task *task, const Uint8 *start,
+                                  const Uint8 *end)
+{
+    struct task *child;
+
+    for (; task != NULL; task = task->next) {
+        if (code_in_range(task->step, start, end) ||
+            code_in_range(task->draw, start, end) ||
+            code_in_range(task->destructor, start, end)) {
+            return task;
+        }
+        child = task_in_range(task->child, start, end);
+        if (child != NULL) {
+            return child;
+        }
+    }
+    return NULL;
+}
+
+void task_retire_range(const Uint8 *start, const Uint8 *end)
+{
+    void (*destructor)(struct task *task);
+    struct task *task;
+    int level = 0;
+
+    while (level < TASK_LEVELS) {
+        task = task_in_range(task_levels[level], start, end);
+        if (task == NULL) {
+            level++;
+            continue;
+        }
+        destructor = task->destructor;
+        task->step = task_destroy;
+        task->draw = NULL;
+        /* a null one lets the split frame replay the task's draws */
+        task->destructor = task_idle;
+        if (destructor != NULL) {
+            destructor(task);
+            /* it can change any level */
+            level = 0;
+        }
+    }
+}
+#endif
 
 void task_step_level(int level)
 {
@@ -428,10 +508,20 @@ void task_destroy_level(int level)
     if (task != NULL) {
         do {
             step = task->step;
+#ifdef NONMATCHING
+            /* The train clears the player's step. Its destructor must
+             * still release the saved vertices before the heap resets. */
+            if (step != NULL || task->destructor != NULL) {
+                next = task_destroy_next(task);
+            } else {
+                next = task->next;
+            }
+#else
             next = task->next;
             if (step != NULL) {
                 task_destroy(task);
             }
+#endif
             task = next;
         } while (task != NULL);
     }
